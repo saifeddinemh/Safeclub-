@@ -1,0 +1,1774 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SafeClub - Interface</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/web3@1.7.3/dist/web3.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container { max-width: 1200px; margin: 0 auto; }
+        .header {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        .logo {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        .logo i { font-size: 2.5rem; color: #4361ee; }
+        .logo h1 { font-size: 2.2rem; color: #333; }
+        
+        /* Sélection de rôle */
+        .role-selector {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin: 20px 0;
+        }
+        .role-btn {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: bold;
+        }
+        .role-btn.admin {
+            background: #4361ee;
+            color: white;
+        }
+        .role-btn.student {
+            background: #4cc9f0;
+            color: white;
+        }
+        .role-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        .role-btn.active {
+            border: 3px solid #f72585;
+        }
+        
+        /* Interface Admin */
+        .admin-interface {
+            display: none;
+        }
+        
+        /* Interface Étudiant */
+        .student-interface {
+            display: none;
+        }
+        
+        /* TABS */
+        .tabs {
+            display: flex;
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+            margin-bottom: 30px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        .tab {
+            flex: 1;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+        }
+        .tab:hover { background: #f8f9fa; }
+        .tab.active {
+            background: #4361ee;
+            color: white;
+            border-bottom: 3px solid #f72585;
+        }
+        
+        /* CONTENU */
+        .tab-content {
+            display: none;
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+        .tab-content.active { display: block; }
+        
+        .card {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            cursor: pointer;
+            margin: 5px;
+            transition: all 0.3s;
+        }
+        .btn-primary { background: #4361ee; color: white; }
+        .btn-success { background: #4cc9f0; color: white; }
+        .btn-danger { background: #f72585; color: white; }
+        .btn-warning { background: #f8961e; color: white; }
+        .form-control {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            margin: 10px 0;
+        }
+        .status {
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+        .status.success { background: #d4edda; color: #155724; }
+        .status.error { background: #f8d7da; color: #721c24; }
+        .status.info { background: #cce5ff; color: #004085; }
+        
+        /* Badges */
+        .badge {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            margin-left: 10px;
+        }
+        .badge-admin { background: #ff6b6b; color: white; }
+        .badge-member { background: #4cc9f0; color: white; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="logo">
+                <i class="fas fa-shield-alt"></i>
+                <h1>SafeClub - Gestion de Trésorerie</h1>
+            </div>
+            <p>Interface séparée pour Admin et Étudiant</p>
+            
+            <!-- Sélecteur de rôle -->
+            <div class="role-selector">
+                <button class="role-btn admin" onclick="selectRole('admin')">
+                    <i class="fas fa-user-shield"></i> Mode Administrateur
+                </button>
+                <button class="role-btn student" onclick="selectRole('student')">
+                    <i class="fas fa-user-graduate"></i> Mode Étudiant
+                </button>
+            </div>
+            
+            <!-- Info connexion -->
+            <div id="wallet-info" style="display:none;">
+                <p><strong>Connecté en tant que:</strong> <span id="account-address"></span></p>
+                <p><strong>Rôle:</strong> <span id="role-display"></span></p>
+            </div>
+        </div>
+        
+        <!-- ================= INTERFACE ADMIN ================= -->
+        <div id="admin-interface" class="admin-interface">
+            <!-- ONGLETS ADMIN -->
+            <div class="tabs">
+                <div class="tab active" onclick="showTab('admin-wallet')">👛 Wallet</div>
+                <div class="tab" onclick="showTab('admin-members')">👥 Membres</div>
+                <div class="tab" onclick="showTab('admin-proposals')">📋 Propositions</div>
+                <div class="tab" onclick="showTab('admin-vault')">💰 Trésorerie</div>
+            </div>
+            
+            <!-- ONGLET WALLET ADMIN -->
+            <div id="admin-wallet-tab" class="tab-content active">
+                <div class="card">
+                    <h2><i class="fas fa-user-shield"></i> Panneau Administrateur</h2>
+                    <div id="admin-wallet-status" class="status info">
+                        Connectez-vous en tant qu'administrateur
+                    </div>
+                    <button class="btn btn-primary" onclick="connectMetaMask()">
+                        <i class="fas fa-plug"></i> Connecter MetaMask
+                    </button>
+                    <div id="admin-account-info" style="display:none; margin-top:20px;">
+                        <p><strong>Adresse:</strong> <span id="admin-account-address"></span></p>
+                        <p><strong>Réseau:</strong> <span id="admin-network"></span></p>
+                        <p><strong>Solde perso:</strong> <span id="admin-balance"></span> ETH</p>
+                        <p><strong>Statut:</strong> <span id="admin-role"></span></p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- ONGLET MEMBRES ADMIN -->
+            <div id="admin-members-tab" class="tab-content">
+                <div class="card">
+                    <h2><i class="fas fa-users-cog"></i> Gestion des Membres (Admin)</h2>
+                    <div id="admin-member-status" class="status info">
+                        Gestion exclusive des membres
+                    </div>
+                    
+                    <h3>Ajouter un Membre</h3>
+                    <input type="text" id="admin-add-member-address" class="form-control" placeholder="0x...">
+                    <button class="btn btn-success" onclick="addMember()">Ajouter Membre</button>
+                    
+                    <h3>Retirer un Membre</h3>
+                    <input type="text" id="admin-remove-member-address" class="form-control" placeholder="0x...">
+                    <button class="btn btn-danger" onclick="removeMember()">Retirer Membre</button>
+                    
+                    <h3>Liste des Membres (<span id="admin-member-count">0</span>)</h3>
+                    <div id="admin-members-list"></div>
+                </div>
+            </div>
+            
+            <!-- ONGLET PROPOSITIONS ADMIN -->
+            <div id="admin-proposals-tab" class="tab-content">
+                <div class="card">
+                    <h2><i class="fas fa-tasks"></i> Gestion des Propositions (Admin)</h2>
+                    
+                    <h3>Propositions en attente (<span id="admin-proposal-count">0</span>)</h3>
+                    <div id="admin-proposals-list"></div>
+                    
+                    <h3>Paramètres de vote</h3>
+                    <input type="number" id="admin-min-votes" class="form-control" placeholder="Votes minimum requis" value="1">
+                    <button class="btn btn-primary" onclick="setMinVotes()">Définir votes minimum</button>
+                </div>
+            </div>
+            
+            <!-- ONGLET TRESORERIE ADMIN -->
+            <div id="admin-vault-tab" class="tab-content">
+                <div class="card">
+                    <h2><i class="fas fa-vault"></i> Trésorerie du Club (Admin)</h2>
+                    
+                    <div id="admin-vault-info">
+                        <p><strong>Solde du contrat:</strong> <span id="admin-contract-balance">0</span> ETH</p>
+                        <p><strong>Votes minimum requis:</strong> <span id="admin-min-votes-display">1</span></p>
+                    </div>
+                    
+                    <h3>Déposer des Fonds</h3>
+                    <input type="number" id="admin-deposit-amount" class="form-control" placeholder="Montant (ETH)" value="0.1">
+                    <button class="btn btn-success" onclick="depositFunds()">Déposer</button>
+                    
+                    <h3>Fonctions administratives</h3>
+                    <button class="btn btn-warning" onclick="emergencyWithdraw()" style="margin-top:10px;">
+                        <i class="fas fa-exclamation-triangle"></i> Retrait d'urgence
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- ================= INTERFACE ÉTUDIANT ================= -->
+        <div id="student-interface" class="student-interface">
+            <!-- ONGLETS ÉTUDIANT -->
+            <div class="tabs">
+                <div class="tab active" onclick="showTab('student-wallet')">👛 Connexion</div>
+                <div class="tab" onclick="showTab('student-proposals')">🗳️ Voter</div>
+                <div class="tab" onclick="showTab('student-create')">➕ Créer</div>
+                <div class="tab" onclick="showTab('student-info')">ℹ️ Infos</div>
+            </div>
+            
+            <!-- ONGLET CONNEXION ÉTUDIANT -->
+            <div id="student-wallet-tab" class="tab-content active">
+                <div class="card">
+                    <h2><i class="fas fa-user-graduate"></i> Espace Étudiant</h2>
+                    <div id="student-wallet-status" class="status info">
+                        Connectez-vous pour voter et créer des propositions
+                    </div>
+                    <button class="btn btn-primary" onclick="connectMetaMask()">
+                        <i class="fas fa-plug"></i> Connecter MetaMask
+                    </button>
+                    <div id="student-account-info" style="display:none; margin-top:20px;">
+                        <p><strong>Adresse étudiante:</strong> <span id="student-account-address"></span></p>
+                        <p><strong>Solde:</strong> <span id="student-balance"></span> ETH</p>
+                        <p><strong>Statut:</strong> <span id="student-role"></span></p>
+                        <p><strong>Propositions créées:</strong> <span id="student-proposals-created">0</span></p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- ONGLET VOTER ÉTUDIANT -->
+            <div id="student-proposals-tab" class="tab-content">
+                <div class="card">
+                    <h2><i class="fas fa-vote-yea"></i> Propositions à Voter</h2>
+                    <p>Votez sur les propositions en cours</p>
+                    <div id="student-vote-proposals-list">
+                        <p class="status info">Chargement des propositions...</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- ONGLET CRÉER ÉTUDIANT -->
+            <div id="student-create-tab" class="tab-content">
+                <div class="card">
+                    <h2><i class="fas fa-plus-circle"></i> Créer une Proposition</h2>
+                    
+                    <h3>Nouvelle Proposition</h3>
+                    <input type="text" id="student-proposal-recipient" class="form-control" placeholder="Destinataire (0x...)">
+                    <input type="number" id="student-proposal-amount" class="form-control" placeholder="Montant (ETH)" step="0.001" min="0.001">
+                    <input type="text" id="student-proposal-description" class="form-control" placeholder="Description de la proposition">
+                    <input type="number" id="student-proposal-duration" class="form-control" placeholder="Durée du vote (minutes)" value="10" min="1">
+                    
+                    <div id="student-create-info" class="status info" style="display:none;">
+                        <p>Solde disponible du club: <span id="student-contract-balance">0</span> ETH</p>
+                    </div>
+                    
+                    <button class="btn btn-success" onclick="createProposalStudent()">
+                        <i class="fas fa-paper-plane"></i> Soumettre la Proposition
+                    </button>
+                </div>
+            </div>
+            
+            <!-- ONGLET INFOS ÉTUDIANT -->
+            <div id="student-info-tab" class="tab-content">
+                <div class="card">
+                    <h2><i class="fas fa-info-circle"></i> Informations du Club</h2>
+                    
+                    <div id="student-club-info">
+                        <p><strong>Solde du club:</strong> <span id="student-club-balance">0</span> ETH</p>
+                        <p><strong>Nombre de membres:</strong> <span id="student-member-count">0</span></p>
+                        <p><strong>Propositions actives:</strong> <span id="student-active-proposals">0</span></p>
+                        <p><strong>Votes minimum requis:</strong> <span id="student-min-votes">1</span></p>
+                    </div>
+                    
+                    <h3>Mes votes</h3>
+                    <div id="student-my-votes">
+                        <p>Connectez-vous pour voir vos votes</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ================= CONFIGURATION =================
+        const CONTRACT_ADDRESS = "0x3243f07C603716B24DC7CC80d8247022628eA9eE";
+        const CONTRACT_ABI = [
+	{
+		"inputs": [
+			{
+				"internalType": "address",
+				"name": "_member",
+				"type": "address"
+			}
+		],
+		"name": "addMember",
+		"outputs": [],
+		"stateMutability": "nonpayable",
+		"type": "function"
+	},
+	{
+		"inputs": [
+			{
+				"internalType": "address payable",
+				"name": "_recipient",
+				"type": "address"
+			},
+			{
+				"internalType": "uint256",
+				"name": "_amount",
+				"type": "uint256"
+			},
+			{
+				"internalType": "string",
+				"name": "_description",
+				"type": "string"
+			},
+			{
+				"internalType": "uint256",
+				"name": "_durationInMinutes",
+				"type": "uint256"
+			}
+		],
+		"name": "createProposal",
+		"outputs": [],
+		"stateMutability": "nonpayable",
+		"type": "function"
+	},
+	{
+		"inputs": [],
+		"name": "deposit",
+		"outputs": [],
+		"stateMutability": "payable",
+		"type": "function"
+	},
+	{
+		"inputs": [
+			{
+				"internalType": "uint256",
+				"name": "_amount",
+				"type": "uint256"
+			}
+		],
+		"name": "emergencyWithdraw",
+		"outputs": [],
+		"stateMutability": "nonpayable",
+		"type": "function"
+	},
+	{
+		"inputs": [
+			{
+				"internalType": "uint256",
+				"name": "_proposalId",
+				"type": "uint256"
+			}
+		],
+		"name": "executeProposal",
+		"outputs": [],
+		"stateMutability": "nonpayable",
+		"type": "function"
+	},
+	{
+		"inputs": [],
+		"stateMutability": "nonpayable",
+		"type": "constructor"
+	},
+	{
+		"inputs": [
+			{
+				"internalType": "address",
+				"name": "owner",
+				"type": "address"
+			}
+		],
+		"name": "OwnableInvalidOwner",
+		"type": "error"
+	},
+	{
+		"inputs": [
+			{
+				"internalType": "address",
+				"name": "account",
+				"type": "address"
+			}
+		],
+		"name": "OwnableUnauthorizedAccount",
+		"type": "error"
+	},
+	{
+		"anonymous": false,
+		"inputs": [
+			{
+				"indexed": true,
+				"internalType": "address",
+				"name": "from",
+				"type": "address"
+			},
+			{
+				"indexed": false,
+				"internalType": "uint256",
+				"name": "amount",
+				"type": "uint256"
+			}
+		],
+		"name": "FundsDeposited",
+		"type": "event"
+	},
+	{
+		"anonymous": false,
+		"inputs": [
+			{
+				"indexed": true,
+				"internalType": "address",
+				"name": "member",
+				"type": "address"
+			}
+		],
+		"name": "MemberAdded",
+		"type": "event"
+	},
+	{
+		"anonymous": false,
+		"inputs": [
+			{
+				"indexed": true,
+				"internalType": "address",
+				"name": "member",
+				"type": "address"
+			}
+		],
+		"name": "MemberRemoved",
+		"type": "event"
+	},
+	{
+		"anonymous": false,
+		"inputs": [
+			{
+				"indexed": false,
+				"internalType": "uint256",
+				"name": "newMinVotes",
+				"type": "uint256"
+			}
+		],
+		"name": "MinVotesUpdated",
+		"type": "event"
+	},
+	{
+		"anonymous": false,
+		"inputs": [
+			{
+				"indexed": true,
+				"internalType": "address",
+				"name": "previousOwner",
+				"type": "address"
+			},
+			{
+				"indexed": true,
+				"internalType": "address",
+				"name": "newOwner",
+				"type": "address"
+			}
+		],
+		"name": "OwnershipTransferred",
+		"type": "event"
+	},
+	{
+		"anonymous": false,
+		"inputs": [
+			{
+				"indexed": true,
+				"internalType": "uint256",
+				"name": "proposalId",
+				"type": "uint256"
+			},
+			{
+				"indexed": true,
+				"internalType": "address",
+				"name": "creator",
+				"type": "address"
+			},
+			{
+				"indexed": false,
+				"internalType": "address",
+				"name": "recipient",
+				"type": "address"
+			},
+			{
+				"indexed": false,
+				"internalType": "uint256",
+				"name": "amount",
+				"type": "uint256"
+			},
+			{
+				"indexed": false,
+				"internalType": "string",
+				"name": "description",
+				"type": "string"
+			},
+			{
+				"indexed": false,
+				"internalType": "uint256",
+				"name": "deadline",
+				"type": "uint256"
+			}
+		],
+		"name": "ProposalCreated",
+		"type": "event"
+	},
+	{
+		"anonymous": false,
+		"inputs": [
+			{
+				"indexed": true,
+				"internalType": "uint256",
+				"name": "proposalId",
+				"type": "uint256"
+			},
+			{
+				"indexed": true,
+				"internalType": "address",
+				"name": "recipient",
+				"type": "address"
+			},
+			{
+				"indexed": false,
+				"internalType": "uint256",
+				"name": "amount",
+				"type": "uint256"
+			}
+		],
+		"name": "ProposalExecuted",
+		"type": "event"
+	},
+	{
+		"inputs": [
+			{
+				"internalType": "address",
+				"name": "_member",
+				"type": "address"
+			}
+		],
+		"name": "removeMember",
+		"outputs": [],
+		"stateMutability": "nonpayable",
+		"type": "function"
+	},
+	{
+		"inputs": [],
+		"name": "renounceOwnership",
+		"outputs": [],
+		"stateMutability": "nonpayable",
+		"type": "function"
+	},
+	{
+		"inputs": [
+			{
+				"internalType": "uint256",
+				"name": "_minVotes",
+				"type": "uint256"
+			}
+		],
+		"name": "setMinVotesRequired",
+		"outputs": [],
+		"stateMutability": "nonpayable",
+		"type": "function"
+	},
+	{
+		"inputs": [
+			{
+				"internalType": "address",
+				"name": "newOwner",
+				"type": "address"
+			}
+		],
+		"name": "transferOwnership",
+		"outputs": [],
+		"stateMutability": "nonpayable",
+		"type": "function"
+	},
+	{
+		"inputs": [
+			{
+				"internalType": "uint256",
+				"name": "_proposalId",
+				"type": "uint256"
+			},
+			{
+				"internalType": "bool",
+				"name": "_support",
+				"type": "bool"
+			}
+		],
+		"name": "vote",
+		"outputs": [],
+		"stateMutability": "nonpayable",
+		"type": "function"
+	},
+	{
+		"anonymous": false,
+		"inputs": [
+			{
+				"indexed": true,
+				"internalType": "uint256",
+				"name": "proposalId",
+				"type": "uint256"
+			},
+			{
+				"indexed": true,
+				"internalType": "address",
+				"name": "voter",
+				"type": "address"
+			},
+			{
+				"indexed": false,
+				"internalType": "bool",
+				"name": "vote",
+				"type": "bool"
+			}
+		],
+		"name": "Voted",
+		"type": "event"
+	},
+	{
+		"stateMutability": "payable",
+		"type": "receive"
+	},
+	{
+		"inputs": [
+			{
+				"internalType": "uint256",
+				"name": "_proposalId",
+				"type": "uint256"
+			}
+		],
+		"name": "canExecute",
+		"outputs": [
+			{
+				"internalType": "bool",
+				"name": "",
+				"type": "bool"
+			}
+		],
+		"stateMutability": "view",
+		"type": "function"
+	},
+	{
+		"inputs": [],
+		"name": "getAllMembers",
+		"outputs": [
+			{
+				"internalType": "address[]",
+				"name": "",
+				"type": "address[]"
+			}
+		],
+		"stateMutability": "view",
+		"type": "function"
+	},
+	{
+		"inputs": [],
+		"name": "getAllProposals",
+		"outputs": [
+			{
+				"components": [
+					{
+						"internalType": "uint256",
+						"name": "id",
+						"type": "uint256"
+					},
+					{
+						"internalType": "address payable",
+						"name": "recipient",
+						"type": "address"
+					},
+					{
+						"internalType": "uint256",
+						"name": "amount",
+						"type": "uint256"
+					},
+					{
+						"internalType": "string",
+						"name": "description",
+						"type": "string"
+					},
+					{
+						"internalType": "uint256",
+						"name": "deadline",
+						"type": "uint256"
+					},
+					{
+						"internalType": "uint256",
+						"name": "yesVotes",
+						"type": "uint256"
+					},
+					{
+						"internalType": "uint256",
+						"name": "noVotes",
+						"type": "uint256"
+					},
+					{
+						"internalType": "bool",
+						"name": "executed",
+						"type": "bool"
+					},
+					{
+						"internalType": "address",
+						"name": "creator",
+						"type": "address"
+					}
+				],
+				"internalType": "struct SafeClub.Proposal[]",
+				"name": "",
+				"type": "tuple[]"
+			}
+		],
+		"stateMutability": "view",
+		"type": "function"
+	},
+	{
+		"inputs": [],
+		"name": "getBalance",
+		"outputs": [
+			{
+				"internalType": "uint256",
+				"name": "",
+				"type": "uint256"
+			}
+		],
+		"stateMutability": "view",
+		"type": "function"
+	},
+	{
+		"inputs": [],
+		"name": "getMemberCount",
+		"outputs": [
+			{
+				"internalType": "uint256",
+				"name": "",
+				"type": "uint256"
+			}
+		],
+		"stateMutability": "view",
+		"type": "function"
+	},
+	{
+		"inputs": [],
+		"name": "getProposalCount",
+		"outputs": [
+			{
+				"internalType": "uint256",
+				"name": "",
+				"type": "uint256"
+			}
+		],
+		"stateMutability": "view",
+		"type": "function"
+	},
+	{
+		"inputs": [
+			{
+				"internalType": "uint256",
+				"name": "_proposalId",
+				"type": "uint256"
+			}
+		],
+		"name": "getProposalDetails",
+		"outputs": [
+			{
+				"internalType": "uint256",
+				"name": "id",
+				"type": "uint256"
+			},
+			{
+				"internalType": "address",
+				"name": "recipient",
+				"type": "address"
+			},
+			{
+				"internalType": "uint256",
+				"name": "amount",
+				"type": "uint256"
+			},
+			{
+				"internalType": "string",
+				"name": "description",
+				"type": "string"
+			},
+			{
+				"internalType": "uint256",
+				"name": "deadline",
+				"type": "uint256"
+			},
+			{
+				"internalType": "uint256",
+				"name": "yesVotes",
+				"type": "uint256"
+			},
+			{
+				"internalType": "uint256",
+				"name": "noVotes",
+				"type": "uint256"
+			},
+			{
+				"internalType": "bool",
+				"name": "executed",
+				"type": "bool"
+			},
+			{
+				"internalType": "address",
+				"name": "creator",
+				"type": "address"
+			},
+			{
+				"internalType": "bool",
+				"name": "votingEnded",
+				"type": "bool"
+			},
+			{
+				"internalType": "bool",
+				"name": "canBeExecuted",
+				"type": "bool"
+			}
+		],
+		"stateMutability": "view",
+		"type": "function"
+	},
+	{
+		"inputs": [
+			{
+				"internalType": "uint256",
+				"name": "_proposalId",
+				"type": "uint256"
+			},
+			{
+				"internalType": "address",
+				"name": "_member",
+				"type": "address"
+			}
+		],
+		"name": "hasMemberVoted",
+		"outputs": [
+			{
+				"internalType": "bool",
+				"name": "",
+				"type": "bool"
+			}
+		],
+		"stateMutability": "view",
+		"type": "function"
+	},
+	{
+		"inputs": [
+			{
+				"internalType": "uint256",
+				"name": "",
+				"type": "uint256"
+			},
+			{
+				"internalType": "address",
+				"name": "",
+				"type": "address"
+			}
+		],
+		"name": "hasVoted",
+		"outputs": [
+			{
+				"internalType": "bool",
+				"name": "",
+				"type": "bool"
+			}
+		],
+		"stateMutability": "view",
+		"type": "function"
+	},
+	{
+		"inputs": [
+			{
+				"internalType": "uint256",
+				"name": "_proposalId",
+				"type": "uint256"
+			}
+		],
+		"name": "isVotingActive",
+		"outputs": [
+			{
+				"internalType": "bool",
+				"name": "",
+				"type": "bool"
+			}
+		],
+		"stateMutability": "view",
+		"type": "function"
+	},
+	{
+		"inputs": [
+			{
+				"internalType": "uint256",
+				"name": "",
+				"type": "uint256"
+			}
+		],
+		"name": "memberList",
+		"outputs": [
+			{
+				"internalType": "address",
+				"name": "",
+				"type": "address"
+			}
+		],
+		"stateMutability": "view",
+		"type": "function"
+	},
+	{
+		"inputs": [
+			{
+				"internalType": "address",
+				"name": "",
+				"type": "address"
+			}
+		],
+		"name": "members",
+		"outputs": [
+			{
+				"internalType": "bool",
+				"name": "",
+				"type": "bool"
+			}
+		],
+		"stateMutability": "view",
+		"type": "function"
+	},
+	{
+		"inputs": [],
+		"name": "minVotesRequired",
+		"outputs": [
+			{
+				"internalType": "uint256",
+				"name": "",
+				"type": "uint256"
+			}
+		],
+		"stateMutability": "view",
+		"type": "function"
+	},
+	{
+		"inputs": [],
+		"name": "owner",
+		"outputs": [
+			{
+				"internalType": "address",
+				"name": "",
+				"type": "address"
+			}
+		],
+		"stateMutability": "view",
+		"type": "function"
+	},
+	{
+		"inputs": [
+			{
+				"internalType": "uint256",
+				"name": "",
+				"type": "uint256"
+			}
+		],
+		"name": "proposals",
+		"outputs": [
+			{
+				"internalType": "uint256",
+				"name": "id",
+				"type": "uint256"
+			},
+			{
+				"internalType": "address payable",
+				"name": "recipient",
+				"type": "address"
+			},
+			{
+				"internalType": "uint256",
+				"name": "amount",
+				"type": "uint256"
+			},
+			{
+				"internalType": "string",
+				"name": "description",
+				"type": "string"
+			},
+			{
+				"internalType": "uint256",
+				"name": "deadline",
+				"type": "uint256"
+			},
+			{
+				"internalType": "uint256",
+				"name": "yesVotes",
+				"type": "uint256"
+			},
+			{
+				"internalType": "uint256",
+				"name": "noVotes",
+				"type": "uint256"
+			},
+			{
+				"internalType": "bool",
+				"name": "executed",
+				"type": "bool"
+			},
+			{
+				"internalType": "address",
+				"name": "creator",
+				"type": "address"
+			}
+		],
+		"stateMutability": "view",
+		"type": "function"
+	}
+]; // Gardez votre ABI actuel
+        
+        let web3;
+        let contract;
+        let userAddress;
+        let isOwner = false;
+        let isMember = false;
+        let currentRole = null;
+
+        // ================= GESTION DES RÔLES =================
+        function selectRole(role) {
+            currentRole = role;
+            
+            // Mettre à jour les boutons
+            document.querySelectorAll('.role-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            // Afficher l'interface correspondante
+            if (role === 'admin') {
+                document.getElementById('admin-interface').style.display = 'block';
+                document.getElementById('student-interface').style.display = 'none';
+                showTab('admin-wallet');
+            } else {
+                document.getElementById('admin-interface').style.display = 'none';
+                document.getElementById('student-interface').style.display = 'block';
+                showTab('student-wallet');
+            }
+            
+            // Si déjà connecté, mettre à jour l'interface
+            if (userAddress && contract) {
+                updateInterfaceForRole();
+            }
+        }
+
+        function updateInterfaceForRole() {
+            if (currentRole === 'admin') {
+                updateAdminInterface();
+            } else {
+                updateStudentInterface();
+            }
+        }
+
+        // ================= FONCTIONS UTILITAIRES =================
+        function showTab(tabName) {
+            // Masquer tous les onglets
+            const allTabs = document.querySelectorAll('.tab-content');
+            allTabs.forEach(tab => tab.classList.remove('active'));
+            
+            const allTabButtons = document.querySelectorAll('.tab');
+            allTabButtons.forEach(tab => tab.classList.remove('active'));
+            
+            // Activer l'onglet sélectionné
+            const tabElement = document.getElementById(`${tabName}-tab`);
+            if (tabElement) tabElement.classList.add('active');
+            
+            const tabButton = document.querySelector(`.tab[onclick="showTab('${tabName}')"]`);
+            if (tabButton) tabButton.classList.add('active');
+            
+            // Charger les données si nécessaire
+            if (tabName.includes('proposals')) {
+                loadProposalsForCurrentRole();
+            }
+        }
+
+        function formatAddress(address) {
+            if (!address) return '';
+            return address.substring(0, 6) + '...' + address.substring(address.length - 4);
+        }
+
+        function toWei(eth) {
+            if (!eth || isNaN(eth)) return "0";
+            return web3.utils.toWei(eth.toString(), 'ether');
+        }
+
+        function fromWei(wei) {
+            if (!wei || wei === "0") return "0";
+            return web3.utils.fromWei(wei.toString(), 'ether');
+        }
+
+        // ================= CONNEXION MÉTAMASK =================
+        async function connectMetaMask() {
+            try {
+                if (!window.ethereum) {
+                    alert('❌ Installez MetaMask!');
+                    window.open('https://metamask.io/', '_blank');
+                    return;
+                }
+
+                web3 = new Web3(window.ethereum);
+                await window.ethereum.request({ method: 'eth_requestAccounts' });
+                
+                const accounts = await web3.eth.getAccounts();
+                userAddress = accounts[0];
+                
+                // Initialiser le contrat
+                contract = new web3.eth.Contract(CONTRACT_ABI, CONTRACT_ADDRESS);
+                
+                // Vérifier les rôles
+                await checkUserRoles();
+                
+                // Afficher les infos de connexion
+                document.getElementById('wallet-info').style.display = 'block';
+                document.getElementById('account-address').textContent = formatAddress(userAddress);
+                
+                // Mettre à jour l'interface selon le rôle
+                updateInterfaceForRole();
+                
+                // Afficher message de succès
+                const statusElement = currentRole === 'admin' ? 
+                    document.getElementById('admin-wallet-status') : 
+                    document.getElementById('student-wallet-status');
+                
+                if (statusElement) {
+                    statusElement.innerHTML = '✅ Connecté avec succès!';
+                    statusElement.className = 'status success';
+                }
+                
+            } catch (error) {
+                console.error("Erreur connexion:", error);
+                alert('❌ Erreur: ' + error.message);
+            }
+        }
+
+        async function checkUserRoles() {
+            try {
+                const ownerAddress = await contract.methods.owner().call();
+                const isMemberCheck = await contract.methods.members(userAddress).call();
+                
+                isOwner = (userAddress.toLowerCase() === ownerAddress.toLowerCase());
+                isMember = isMemberCheck;
+                
+                // Mettre à jour l'affichage du rôle
+                let roleText = '';
+                if (isOwner) {
+                    roleText = '👑 Administrateur';
+                } else if (isMember) {
+                    roleText = '👤 Membre étudiant';
+                } else {
+                    roleText = '❌ Non membre';
+                }
+                
+                document.getElementById('role-display').textContent = roleText;
+                
+            } catch (error) {
+                console.error("Erreur vérification rôles:", error);
+            }
+        }
+
+        // ================= INTERFACE ADMIN =================
+        async function updateAdminInterface() {
+            if (!isOwner) {
+                alert('⚠️ Vous n\'êtes pas administrateur!');
+                selectRole('student');
+                return;
+            }
+            
+            // Mettre à jour les infos admin
+            document.getElementById('admin-account-address').textContent = formatAddress(userAddress);
+            document.getElementById('admin-account-info').style.display = 'block';
+            
+            // Réseau
+            const chainId = await web3.eth.getChainId();
+            const networks = {
+                1: 'Ethereum Mainnet',
+                5: 'Goerli Testnet',
+                11155111: 'Sepolia Testnet',
+                1337: 'Localhost'
+            };
+            document.getElementById('admin-network').textContent = networks[chainId] || `Chain ID: ${chainId}`;
+            
+            // Solde
+            const balance = await web3.eth.getBalance(userAddress);
+            document.getElementById('admin-balance').textContent = parseFloat(fromWei(balance)).toFixed(4) + " ETH";
+            
+            // Rôle
+            document.getElementById('admin-role').innerHTML = '<span class="badge badge-admin">👑 Administrateur</span>';
+            
+            // Charger les données
+            loadAdminMembers();
+            loadAdminProposals();
+            loadAdminVaultInfo();
+        }
+
+        async function loadAdminMembers() {
+            try {
+                const members = await contract.methods.getAllMembers().call();
+                const memberCount = members.length;
+                
+                document.getElementById('admin-member-count').textContent = memberCount;
+                
+                let html = '<ul style="list-style:none;padding:0;">';
+                for (let member of members) {
+                    const isOwnerMember = (member.toLowerCase() === (await contract.methods.owner().call()).toLowerCase());
+                    html += `
+                        <li style="padding:8px; border-bottom:1px solid #eee;">
+                            ${formatAddress(member)} 
+                            ${isOwnerMember ? 
+                                '<span style="color:green; margin-left:10px;">👑 Propriétaire</span>' : 
+                                '<span style="color:blue; margin-left:10px;">👤 Membre</span>'}
+                        </li>`;
+                }
+                html += '</ul>';
+                
+                document.getElementById('admin-members-list').innerHTML = html;
+                
+            } catch (error) {
+                console.error("Erreur chargement membres admin:", error);
+            }
+        }
+
+        async function loadAdminProposals() {
+            try {
+                const proposalCount = await contract.methods.getProposalCount().call();
+                document.getElementById('admin-proposal-count').textContent = proposalCount;
+                
+                let html = '';
+                for (let i = 0; i < proposalCount; i++) {
+                    const details = await contract.methods.getProposalDetails(i).call();
+                    
+                    const deadlineDate = new Date(details.deadline * 1000);
+                    const now = Math.floor(Date.now() / 1000);
+                    const isActive = now < details.deadline;
+                    
+                    html += `
+                        <div style="border:1px solid #ddd; margin:10px 0; padding:15px; border-radius:10px;">
+                            <h4>Proposition #${details.id} - ${details.description}</h4>
+                            <p><strong>💰 Montant:</strong> ${fromWei(details.amount)} ETH</p>
+                            <p><strong>🎯 Destinataire:</strong> ${formatAddress(details.recipient)}</p>
+                            <p><strong>👤 Créateur:</strong> ${formatAddress(details.creator)}</p>
+                            <p><strong>👍 Votes pour:</strong> ${details.yesVotes} | <strong>👎 Votes contre:</strong> ${details.noVotes}</p>
+                            <p><strong>⏰ Fin:</strong> ${deadlineDate.toLocaleString()}</p>
+                            <p><strong>📊 Statut:</strong> ${details.executed ? '✅ Exécutée' : (isActive ? '🗳️ En cours' : '⏱️ Terminée')}</p>
+                            
+                            ${!details.executed && !isActive && details.canBeExecuted ? `
+                                <button onclick="executeProposal(${i})" class="btn btn-success" style="margin-top:10px;">
+                                    <i class="fas fa-play"></i> Exécuter cette proposition
+                                </button>
+                            ` : ''}
+                        </div>
+                    `;
+                }
+                
+                document.getElementById('admin-proposals-list').innerHTML = html || '<p>Aucune proposition</p>';
+                
+            } catch (error) {
+                console.error("Erreur chargement propositions admin:", error);
+            }
+        }
+
+        async function loadAdminVaultInfo() {
+            try {
+                const balance = await contract.methods.getBalance().call();
+                const minVotes = await contract.methods.minVotesRequired().call();
+                
+                document.getElementById('admin-contract-balance').textContent = parseFloat(fromWei(balance)).toFixed(4) + " ETH";
+                document.getElementById('admin-min-votes-display').textContent = minVotes;
+                document.getElementById('admin-min-votes').value = minVotes;
+                
+            } catch (error) {
+                console.error("Erreur chargement trésorerie admin:", error);
+            }
+        }
+
+        // ================= FONCTIONS ADMIN =================
+        async function addMember() {
+            if (!isOwner) {
+                alert('❌ Seul l\'administrateur peut ajouter des membres!');
+                return;
+            }
+            
+            const address = document.getElementById('admin-add-member-address').value;
+            if (!/^0x[a-fA-F0-9]{40}$/.test(address)) {
+                alert('❌ Adresse invalide!');
+                return;
+            }
+            
+            try {
+                const gas = await contract.methods.addMember(address).estimateGas({ from: userAddress });
+                await contract.methods.addMember(address).send({ from: userAddress, gas });
+                
+                alert('✅ Membre ajouté avec succès!');
+                document.getElementById('admin-add-member-address').value = '';
+                loadAdminMembers();
+                
+            } catch (error) {
+                alert('❌ Erreur: ' + error.message);
+            }
+        }
+
+        async function removeMember() {
+            if (!isOwner) {
+                alert('❌ Seul l\'administrateur peut retirer des membres!');
+                return;
+            }
+            
+            const address = document.getElementById('admin-remove-member-address').value;
+            if (!/^0x[a-fA-F0-9]{40}$/.test(address)) {
+                alert('❌ Adresse invalide!');
+                return;
+            }
+            
+            try {
+                const gas = await contract.methods.removeMember(address).estimateGas({ from: userAddress });
+                await contract.methods.removeMember(address).send({ from: userAddress, gas });
+                
+                alert('✅ Membre retiré avec succès!');
+                document.getElementById('admin-remove-member-address').value = '';
+                loadAdminMembers();
+                
+            } catch (error) {
+                alert('❌ Erreur: ' + error.message);
+            }
+        }
+
+        async function setMinVotes() {
+            if (!isOwner) {
+                alert('❌ Seul l\'administrateur peut modifier ce paramètre!');
+                return;
+            }
+            
+            const minVotes = document.getElementById('admin-min-votes').value;
+            if (!minVotes || parseInt(minVotes) < 1) {
+                alert('❌ Valeur invalide! Doit être >= 1');
+                return;
+            }
+            
+            try {
+                const gas = await contract.methods.setMinVotesRequired(minVotes).estimateGas({ from: userAddress });
+                await contract.methods.setMinVotesRequired(minVotes).send({ from: userAddress, gas });
+                
+                alert('✅ Votes minimum définis à ' + minVotes);
+                loadAdminVaultInfo();
+                
+            } catch (error) {
+                alert('❌ Erreur: ' + error.message);
+            }
+        }
+
+        async function depositFunds() {
+            const amount = document.getElementById('admin-deposit-amount').value;
+            if (!amount || parseFloat(amount) <= 0) {
+                alert('❌ Montant invalide!');
+                return;
+            }
+            
+            try {
+                const amountWei = toWei(amount);
+                const gas = await contract.methods.deposit().estimateGas({ 
+                    from: userAddress, 
+                    value: amountWei 
+                });
+                
+                await contract.methods.deposit().send({ 
+                    from: userAddress, 
+                    value: amountWei,
+                    gas 
+                });
+                
+                alert('✅ ' + amount + ' ETH déposés avec succès!');
+                loadAdminVaultInfo();
+                
+            } catch (error) {
+                alert('❌ Erreur: ' + error.message);
+            }
+        }
+
+        async function emergencyWithdraw() {
+            if (!isOwner) {
+                alert('❌ Seul l\'administrateur peut utiliser cette fonction!');
+                return;
+            }
+            
+            const amount = prompt("Montant à retirer (ETH):", "0.1");
+            if (!amount || parseFloat(amount) <= 0) {
+                alert('❌ Montant invalide!');
+                return;
+            }
+            
+            if (!confirm(`⚠️ Retirer ${amount} ETH du contrat?\nCette action est irréversible!`)) {
+                return;
+            }
+            
+            try {
+                const amountWei = toWei(amount);
+                // Note: La fonction emergencyWithdraw doit exister dans votre contrat
+                const gas = await contract.methods.emergencyWithdraw(amountWei).estimateGas({ from: userAddress });
+                await contract.methods.emergencyWithdraw(amountWei).send({ from: userAddress, gas });
+                
+                alert('✅ Retrait effectué!');
+                loadAdminVaultInfo();
+                
+            } catch (error) {
+                alert('❌ Erreur: ' + error.message);
+            }
+        }
+
+        // ================= INTERFACE ÉTUDIANT =================
+        async function updateStudentInterface() {
+            // Mettre à jour les infos étudiant
+            document.getElementById('student-account-address').textContent = formatAddress(userAddress);
+            document.getElementById('student-account-info').style.display = 'block';
+            
+            // Solde étudiant
+            const balance = await web3.eth.getBalance(userAddress);
+            document.getElementById('student-balance').textContent = parseFloat(fromWei(balance)).toFixed(4) + " ETH";
+            
+            // Rôle étudiant
+            let roleHTML = '';
+            if (isOwner) {
+                roleHTML = '<span class="badge badge-admin">👑 Admin (étudiant)</span>';
+            } else if (isMember) {
+                roleHTML = '<span class="badge badge-member">👤 Membre étudiant</span>';
+            } else {
+                roleHTML = '<span style="color:red;">❌ Non membre - Demandez à être ajouté</span>';
+            }
+            document.getElementById('student-role').innerHTML = roleHTML;
+            
+            // Charger les données étudiant
+            loadStudentProposals();
+            loadStudentClubInfo();
+        }
+
+        async function loadStudentProposals() {
+            try {
+                const proposalCount = await contract.methods.getProposalCount().call();
+                let activeCount = 0;
+                let html = '';
+                
+                for (let i = 0; i < proposalCount; i++) {
+                    const details = await contract.methods.getProposalDetails(i).call();
+                    const now = Math.floor(Date.now() / 1000);
+                    const isActive = now < details.deadline && !details.executed;
+                    
+                    if (isActive) {
+                        activeCount++;
+                        
+                        // Vérifier si l'étudiant a déjà voté
+                        let hasVoted = false;
+                        try {
+                            hasVoted = await contract.methods.hasMemberVoted(i, userAddress).call();
+                        } catch (e) {
+                            console.log("Erreur vérification vote:", e);
+                        }
+                        
+                        html += `
+                            <div style="border:1px solid #ddd; margin:10px 0; padding:15px; border-radius:10px;">
+                                <h4>${details.description}</h4>
+                                <p><strong>💰 Montant:</strong> ${fromWei(details.amount)} ETH</p>
+                                <p><strong>👤 Créée par:</strong> ${formatAddress(details.creator)}</p>
+                                <p><strong>👍 Pour:</strong> ${details.yesVotes} | <strong>👎 Contre:</strong> ${details.noVotes}</p>
+                                
+                                ${hasVoted ? 
+                                    '<p style="color:green;">✅ Vous avez déjà voté sur cette proposition</p>' : 
+                                    `
+                                    <div style="margin-top:10px;">
+                                        <button onclick="voteProposalStudent(${i}, true)" class="btn btn-primary">
+                                            <i class="fas fa-thumbs-up"></i> Voter POUR
+                                        </button>
+                                        <button onclick="voteProposalStudent(${i}, false)" class="btn btn-danger">
+                                            <i class="fas fa-thumbs-down"></i> Voter CONTRE
+                                        </button>
+                                    </div>
+                                    `
+                                }
+                            </div>
+                        `;
+                    }
+                }
+                
+                document.getElementById('student-active-proposals').textContent = activeCount;
+                document.getElementById('student-vote-proposals-list').innerHTML = 
+                    html || '<p class="status info">Aucune proposition active à voter</p>';
+                
+            } catch (error) {
+                console.error("Erreur chargement propositions étudiant:", error);
+            }
+        }
+
+        async function loadStudentClubInfo() {
+            try {
+                const balance = await contract.methods.getBalance().call();
+                const memberCount = await contract.methods.getMemberCount().call();
+                const minVotes = await contract.methods.minVotesRequired().call();
+                
+                document.getElementById('student-club-balance').textContent = parseFloat(fromWei(balance)).toFixed(4) + " ETH";
+                document.getElementById('student-member-count').textContent = memberCount;
+                document.getElementById('student-min-votes').textContent = minVotes;
+                document.getElementById('student-contract-balance').textContent = parseFloat(fromWei(balance)).toFixed(4);
+                
+                // Afficher l'info de solde
+                document.getElementById('student-create-info').style.display = 'block';
+                
+            } catch (error) {
+                console.error("Erreur chargement infos club:", error);
+            }
+        }
+
+        // ================= FONCTIONS ÉTUDIANT =================
+        async function createProposalStudent() {
+            if (!isMember && !isOwner) {
+                alert('❌ Vous devez être membre pour créer une proposition!');
+                return;
+            }
+            
+            const recipient = document.getElementById('student-proposal-recipient').value;
+            const amount = document.getElementById('student-proposal-amount').value;
+            const description = document.getElementById('student-proposal-description').value;
+            const duration = document.getElementById('student-proposal-duration').value;
+            
+            // Validation
+            if (!/^0x[a-fA-F0-9]{40}$/.test(recipient)) {
+                alert('❌ Adresse destinataire invalide!');
+                return;
+            }
+            
+            if (!amount || parseFloat(amount) <= 0) {
+                alert('❌ Montant invalide!');
+                return;
+            }
+            
+            if (!description || description.trim() === '') {
+                alert('❌ Description requise!');
+                return;
+            }
+            
+            if (!duration || parseInt(duration) <= 0) {
+                alert('❌ Durée invalide!');
+                return;
+            }
+            
+            try {
+                const amountWei = toWei(amount);
+                
+                // Vérifier le solde du contrat
+                const contractBalance = await contract.methods.getBalance().call();
+                if (BigInt(amountWei) > BigInt(contractBalance)) {
+                    alert(`❌ Fonds insuffisants! Le club n'a que ${fromWei(contractBalance)} ETH`);
+                    return;
+                }
+                
+                if (!confirm(`Créer la proposition: "${description}"\nMontant: ${amount} ETH\nDurée: ${duration} minutes`)) {
+                    return;
+                }
+                
+                const gas = await contract.methods.createProposal(
+                    recipient,
+                    amountWei,
+                    description,
+                    duration
+                ).estimateGas({ from: userAddress });
+                
+                await contract.methods.createProposal(
+                    recipient,
+                    amountWei,
+                    description,
+                    duration
+                ).send({ from: userAddress, gas });
+                
+                alert('✅ Proposition créée avec succès!');
+                
+                // Réinitialiser le formulaire
+                document.getElementById('student-proposal-recipient').value = '';
+                document.getElementById('student-proposal-amount').value = '';
+                document.getElementById('student-proposal-description').value = '';
+                
+                // Recharger
+                loadStudentProposals();
+                loadStudentClubInfo();
+                
+            } catch (error) {
+                alert('❌ Erreur: ' + error.message);
+            }
+        }
+
+        async function voteProposalStudent(proposalId, support) {
+            if (!isMember && !isOwner) {
+                alert('❌ Vous devez être membre pour voter!');
+                return;
+            }
+            
+            try {
+                // Vérifier si déjà voté
+                const hasVoted = await contract.methods.hasMemberVoted(proposalId, userAddress).call();
+                if (hasVoted) {
+                    alert('❌ Vous avez déjà voté sur cette proposition!');
+                    return;
+                }
+                
+                const voteText = support ? 'POUR' : 'CONTRE';
+                if (!confirm(`Voter ${voteText} cette proposition?`)) {
+                    return;
+                }
+                
+                const gas = await contract.methods.vote(proposalId, support).estimateGas({ from: userAddress });
+                await contract.methods.vote(proposalId, support).send({ from: userAddress, gas });
+                
+                alert(`✅ Vote ${voteText} enregistré!`);
+                loadStudentProposals();
+                
+            } catch (error) {
+                alert('❌ Erreur: ' + error.message);
+            }
+        }
+
+        // ================= FONCTIONS PARTAGÉES =================
+        async function executeProposal(proposalId) {
+            if (!isOwner) {
+                alert('❌ Seul l\'administrateur peut exécuter des propositions!');
+                return;
+            }
+            
+            try {
+                const details = await contract.methods.getProposalDetails(proposalId).call();
+                
+                if (!confirm(`Exécuter la proposition #${proposalId}?\n${details.description}\nMontant: ${fromWei(details.amount)} ETH`)) {
+                    return;
+                }
+                
+                const gas = await contract.methods.executeProposal(proposalId).estimateGas({ from: userAddress });
+                await contract.methods.executeProposal(proposalId).send({ from: userAddress, gas });
+                
+                alert('✅ Proposition exécutée avec succès!');
+                
+                // Recharger selon le rôle
+                if (currentRole === 'admin') {
+                    loadAdminProposals();
+                    loadAdminVaultInfo();
+                } else {
+                    loadStudentProposals();
+                    loadStudentClubInfo();
+                }
+                
+            } catch (error) {
+                alert('❌ Erreur: ' + error.message);
+            }
+        }
+
+        // ================= INITIALISATION =================
+        window.addEventListener('load', () => {
+            console.log('SafeClub Interface chargée');
+            
+            // Par défaut, sélectionner le mode étudiant
+            selectRole('student');
+            
+            // Auto-connexion si déjà connecté à MetaMask
+            if (window.ethereum && window.ethereum.selectedAddress) {
+                setTimeout(async () => {
+                    try {
+                        web3 = new Web3(window.ethereum);
+                        const accounts = await web3.eth.getAccounts();
+                        
+                        if (accounts.length > 0) {
+                            userAddress = accounts[0];
+                            contract = new web3.eth.Contract(CONTRACT_ABI, CONTRACT_ADDRESS);
+                            
+                            await checkUserRoles();
+                            
+                            // Afficher les infos de connexion
+                            document.getElementById('wallet-info').style.display = 'block';
+                            document.getElementById('account-address').textContent = formatAddress(userAddress);
+                            
+                            // Mettre à jour l'interface
+                            updateInterfaceForRole();
+                        }
+                    } catch (error) {
+                        console.log('Auto-connexion échouée:', error);
+                    }
+                }, 1000);
+            }
+        });
+
+        // Fonction pour charger les propositions selon le rôle
+        async function loadProposalsForCurrentRole() {
+            if (currentRole === 'admin') {
+                loadAdminProposals();
+            } else {
+                loadStudentProposals();
+            }
+        }
+    </script>
+</body>
+</html>
